@@ -5,6 +5,7 @@
 version: 2.1
 
 orbs:
+  asmodee: dow/asmodee@2.14.0
   aws-cli: circleci/aws-cli@5.4.1
   aws-ecr: circleci/aws-ecr@9.8.1
 
@@ -67,6 +68,13 @@ jobs:
           # the repository is managed by dow-infra (core/terraform.tfvars)
           create_repo: false
           tag: << parameters.version >>-fpm-alpine,${WP_FULL_VERSION}-php${PHP_VERSION}-fpm-alpine
+      # Same image on the Scaleway registry (SCW_SECRET_KEY and SCW_REGISTRY_NAMESPACE): the build is in cache.
+      - asmodee/scaleway_registry_push:
+          dockerfile: ${BUILD_DIR}/Dockerfile
+          path: ${BUILD_DIR}
+          extra_build_args: --provenance=false
+          image: wordpress
+          tag: << parameters.version >>-fpm-alpine,${WP_FULL_VERSION}-php${PHP_VERSION}-fpm-alpine
 
   trigger-wordpress-base:
     docker:
@@ -98,7 +106,7 @@ workflows:
 
       - build:
           requires: [sync-upstream]
-          context: [aws-legacy]
+          context: [aws-legacy, scaleway-staging]
           matrix:
             parameters:
               # "<wordpress branch>-php<php version>" used by our sites
